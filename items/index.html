@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cookie 登录 · 闲鱼商品管理</title>
+  <style>
+    :root { --bone: #f4f4f7; --paper: #ffffff; --ink: #1c1c1e; --muted: #8e8e93; --line: #e5e5ea; --blue: #007aff; --danger: #ff7f96; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bone); color: var(--ink); font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 16px; }
+    main { width: min(400px, 100%); }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    p { margin: 0 0 28px; color: var(--muted); }
+    form { padding-top: 24px; border-top: 1px solid var(--line); }
+    label { display: block; margin-bottom: 10px; color: var(--muted); font-size: 14px; }
+    textarea { width: 100%; min-height: 132px; resize: vertical; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); padding: 12px 14px; font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    button { width: 100%; margin-top: 16px; border: 0; border-radius: 24px; padding: 12px 20px; background: var(--blue); color: var(--paper); font: inherit; cursor: pointer; transition: opacity .18s ease, transform .18s ease; }
+    button:hover { opacity: .86; } button:active { transform: scale(.98); }
+    textarea:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .error { color: var(--danger); margin: 14px 0 0; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>闲鱼商品管理</h1>
+    <p>粘贴闲鱼 Cookie 进入商品控制台</p>
+    <form method="post" action="login">
+      <label for="cookie">闲鱼 Cookie</label>
+      <textarea id="cookie" name="cookie" autocomplete="off" spellcheck="false" required autofocus></textarea>
+      <button type="submit">登录</button>
+      
+    </form>
+  </main>
+</body>
+</html>

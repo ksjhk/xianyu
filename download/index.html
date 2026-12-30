@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="referrer" content="no-referrer">
+    <title>闲鱼上架助手 - 一键批量上架</title>
+    <link rel="icon" href="/static/icon.png">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #fff;
+            color: #333;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 40px 20px 60px;
+            text-align: center;
+        }
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(255,218,68,0.35);
+        }
+        .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .title {
+            font-size: 26px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+        .version {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 28px;
+        }
+        .btn-download {
+            display: inline-block;
+            width: 240px;
+            height: 48px;
+            line-height: 48px;
+            background: #ffda44;
+            color: #222;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 24px;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 4px 14px rgba(255,218,68,0.35);
+            transition: transform 0.15s, box-shadow 0.15s;
+            margin-bottom: 8px;
+        }
+        .btn-download:active {
+            transform: scale(0.97);
+            box-shadow: 0 2px 8px rgba(255,218,68,0.3);
+        }
+        .size-info {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 28px;
+        }
+        .qr-wrap {
+            margin-bottom: 30px;
+        }
+        .qr-wrap img {
+            width: 160px;
+            height: 160px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .qr-tip {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 8px;
+        }
+        .info-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: left;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            border: 1px solid #f0f0f0;
+        }
+        .info-card h3 {
+            font-size: 15px;
+            color: #444;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .info-card p {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.8;
+        }
+        .info-card .feature {
+            margin-bottom: 10px;
+        }
+        .info-card .feature b {
+            color: #222;
+            font-weight: 600;
+            background: #ffda44;
+            padding: 1px 6px;
+            border-radius: 3px;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+        .footer {
+            margin-top: 30px;
+            font-size: 11px;
+            color: #bbb;
+            line-height: 1.8;
+        }
+
+        /* 微信遮罩 */
+        .wechat-mask {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 99999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 60px;
+        }
+        .wechat-mask.active { display: flex; }
+        .wechat-mask .arrow {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+        }
+        .wechat-mask .arrow::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 30px solid #fff;
+            transform: rotate(-30deg);
+        }
+        .wechat-mask .tip-text {
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 80px;
+            text-align: center;
+            line-height: 2;
+        }
+        .wechat-mask .tip-text small {
+            font-size: 14px;
+            color: #ccc;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+    <!-- 微信遮罩 -->
+    <div class="wechat-mask" id="wechatMask">
+        <div class="arrow"></div>
+        <div class="tip-text">
+            请点击右上角<br>
+            <small>选择「在浏览器打开」下载安装</small>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="logo">
+            <img src="/static/icon.png" alt="闲鱼上架助手">
+        </div>
+        <h1 class="title">闲鱼上架助手</h1>
+        <p class="version">版本 V98-52 | 更新 2026-12-18</p>
+
+        <a href="https://xianyu.kashijie.com/static/xianyu.apk" class="btn-download" id="downloadBtn">立即下载（安卓版）</a>
+        <p class="size-info">约 1.1MB · Android 7.0 及以上</p>
+
+        <div class="qr-wrap">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&amp;data=https%3A%2F%2Fxianyu.kashijie.com%2Fstatic%2Fxianyu.apk" alt="扫码下载">
+            <p class="qr-tip">手机扫码 直接下载</p>
+        </div>
+
+        <div class="info-card">
+            <h3>应用说明</h3>
+            <p>闲鱼上架助手，一键批量上架虚拟商品到闲鱼，告别手动逐条发布的繁琐操作。</p>
+            <p class="feature"><b>自带商品源</b><br>自动从卡世界商城获取商品，QQ会员、视频会员、网盘会员等上百种虚拟商品，无需手动添加。</p>
+            <p class="feature"><b>一键批量上架</b><br>勾选想要发布的商品，一键批量发布到闲鱼，告别逐条手动发布的繁琐操作。</p>
+            <p class="feature"><b>自由调价</b><br>支持低价引流、均衡利润、高价三种定价模式，每件商品可独立调整售价。</p>
+            <p class="feature"><b>智能标题生成</b><br>自动根据商品类型生成高转化标题，优化关键词提升曝光和成交率。</p>
+
+        </div>
+
+        <div class="footer">
+            <p>卡世界旗下工具 · 让虚拟商品上架更简单</p>
+        </div>
+    </div>
+
+    <script>
+        function isWechat() {
+            return /MicroMessenger|WeChat/i.test(navigator.userAgent);
+        }
+        var mask = document.getElementById('wechatMask');
+        var downloadBtn = document.getElementById('downloadBtn');
+        if (isWechat()) {
+            downloadBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                mask.classList.add('active');
+            });
+            mask.addEventListener('click', function() {
+                mask.classList.remove('active');
+            });
+        }
+        // 仅切换下载地址，不改变下载界面；低版本安卓、旧浏览器和 PDRM00 使用独立兼容包。
+        var ua = navigator.userAgent || '';
+        var androidMatch = ua.match(/Android\s+(\d+)/i);
+        var androidVersion = androidMatch ? parseInt(androidMatch[1], 10) : 0;
+        var chromeMatch = ua.match(/Chrome\/(\d+)/i);
+        var chromeVersion = chromeMatch ? parseInt(chromeMatch[1], 10) : 999;
+        var isOppoReno5ProPlus = /PDRM00|OPPO\s+Reno5\s+Pro\+/i.test(ua);
+        var isOppoReno6 = /PEQM00|PEPM00|OPPO\s+Reno6/i.test(ua);
+        var isRedmiNote11Pro = /21091116C|Redmi\s+Note\s*11\s*Pro/i.test(ua);
+        var isHonor100Pro = /MAA-AN10|HONOR\s+100\s+Pro/i.test(ua);
+        var isHuaweiHarmony = /HUAWEI|HuaweiBrowser|HarmonyOS|HBN-AL10|Pura\s*70/i.test(ua);
+        var needCompatible = !isOppoReno6 && (isOppoReno5ProPlus || (androidVersion > 0 && androidVersion <= 10) || chromeVersion < 80);
+        var isSamsung = /SamsungBrowser|Samsung|SM-|GT-|SCH-|SHV-|SGH-|SPH-/i.test(ua);
+        var isZte7531N = /ZTE\s*7531N|7531N/i.test(ua);
+        var qrImage = document.querySelector('.qr-wrap img');
+        if (isZte7531N) {
+            downloadBtn.href = 'https://xianyu.kashijie.com/download/zte-compatible.apk?v=98-49-zte';
+            if (qrImage) qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(downloadBtn.href);
+        } else if (isRedmiNote11Pro) {
+            downloadBtn.href = 'http://apk.ksj321.com/xianyu-helper.apk?OSSAccessKeyId=LTAI5tLwxQBDwpDdF7w8YEbY&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+            if (qrImage) qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=http%3A%2F%2Fapk.ksj321.com%2Fxianyu-helper.apk%3FOSSAccessKeyId%3DLTAI5tLwxQBDwpDdF7w8YEbY%26Expires%3D1859965078%26Signature%3D7J0vjvGGdrIBI6bHA%252FBJMbUQtVo%253D&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+        } else if (isOppoReno6) {
+            downloadBtn.href = 'http://apk.ksj321.com/xianyu-helper.apk?OSSAccessKeyId=LTAI5tLwxQBDwpDdF7w8YEbY&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+            if (qrImage) qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=http%3A%2F%2Fapk.ksj321.com%2Fxianyu-helper.apk%3FOSSAccessKeyId%3DLTAI5tLwxQBDwpDdF7w8YEbY%26Expires%3D1859965078%26Signature%3D7J0vjvGGdrIBI6bHA%252FBJMbUQtVo%253D&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+        } else if (isHuaweiHarmony) {
+            downloadBtn.href = 'http://apk.ksj321.com/xianyu-helper.apk?OSSAccessKeyId=LTAI5tLwxQBDwpDdF7w8YEbY&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+            if (qrImage) qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=http%3A%2F%2Fapk.ksj321.com%2Fxianyu-helper.apk%3FOSSAccessKeyId%3DLTAI5tLwxQBDwpDdF7w8YEbY%26Expires%3D1859965078%26Signature%3D7J0vjvGGdrIBI6bHA%252FBJMbUQtVo%253D&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+        } else if (isHonor100Pro) {
+            downloadBtn.href = 'http://apk.ksj321.com/xianyu-helper.apk?OSSAccessKeyId=LTAI5tLwxQBDwpDdF7w8YEbY&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+            if (qrImage) qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=http%3A%2F%2Fapk.ksj321.com%2Fxianyu-helper.apk%3FOSSAccessKeyId%3DLTAI5tLwxQBDwpDdF7w8YEbY%26Expires%3D1859965078%26Signature%3D7J0vjvGGdrIBI6bHA%252FBJMbUQtVo%253D&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+        } else if (needCompatible) {
+            downloadBtn.href = 'http://apk.ksj321.com/xianyu-helper.apk?OSSAccessKeyId=LTAI5tLwxQBDwpDdF7w8YEbY&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+            if (qrImage) qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=http%3A%2F%2Fapk.ksj321.com%2Fxianyu-helper.apk%3FOSSAccessKeyId%3DLTAI5tLwxQBDwpDdF7w8YEbY%26Expires%3D1859965078%26Signature%3D7J0vjvGGdrIBI6bHA%252FBJMbUQtVo%253D&Expires=1859965078&Signature=7J0vjvGGdrIBI6bHA%2FBJMbUQtVo%3D';
+        } else if (isSamsung) {
+            downloadBtn.href = 'https://xianyu.kashijie.com/download/samsung-compatible.apk';
+            if (qrImage) qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=http%3A%2F%2Fapk.ksj321.com%2Fxianyu-helper.apk%3FOSSAccessKeyId%3DLTAI5tLwxQBDwpDdF7w8YEbY%26Expires%3D1859965078%26Signature%3D7J0vjvGGdrIBI6bHA%252FBJMbUQtVo%253D';
+        }
+    </script>
+</body>
+</html>

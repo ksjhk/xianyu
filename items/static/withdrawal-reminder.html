@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>补单表格</title>
+<style>
+:root {
+  --blue: #0064e6;
+  --text: #172033;
+  --muted: #5c6675;
+  --line: #dfe3e8;
+  --surface: #ffffff;
+  --page: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--page); }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--text);
+  background: var(--page);
+  font-family: "Helvetica Neue", "FZ Hei", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+main { width: 98vw; max-width: 1500px; margin: 0 auto; padding: 28px 0 48px; }
+header { position: relative; padding: 0 150px 20px 8px; }
+.search-toggle { position: absolute; top: 0; right: 8px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; }
+.search-toggle:hover, .search-toggle[aria-expanded="true"] { border-color: var(--blue); color: var(--blue); }
+.search-toggle svg { width: 20px; height: 20px; }
+.self-order-trigger { position: absolute; top: 0; right: 56px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.self-order-trigger:hover { border-color: var(--blue); color: var(--blue); }
+.self-order-modal { display: none; position: fixed; inset: 0; z-index: 40; align-items: center; justify-content: center; padding: 20px; background: rgba(23,32,51,.42); }
+.self-order-modal.open { display: flex; }
+.self-order-dialog { width: 420px; max-width: 100%; padding: 20px; border-radius: 12px; background: #fff; box-shadow: 0 18px 50px rgba(23,32,51,.18); }
+.self-order-head { display: flex; align-items: center; justify-content: space-between; }
+.self-order-head h2 { margin: 0; font-size: 20px; }
+.self-order-close { width: 36px; height: 36px; border: 0; background: transparent; color: var(--muted); font-size: 26px; cursor: pointer; }
+.self-order-help { margin: 8px 0 12px; color: var(--muted); font-size: 13px; }
+.self-order-dialog textarea { display: block; width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.7; outline: none; }
+.self-order-dialog textarea:focus, .self-order-login input:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,100,230,.12); }
+.self-order-login { margin-top: 12px; }
+.self-order-login input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; font: inherit; outline: none; }
+.self-order-login button { width: 100%; min-height: 40px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--blue); cursor: pointer; }
+.self-order-status { min-height: 22px; margin: 8px 0; color: var(--muted); font-size: 13px; }
+.self-order-save { width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.self-order-save:disabled { opacity: .5; cursor: default; }
+.search-panel { display: none; width: 320px; max-width: 100%; margin: 10px 0 0 auto; }
+.search-panel.open { display: block; }
+.search-panel input { display: block; width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 6px; padding: 0 12px; color: var(--text); background: #fff; font: inherit; font-size: 14px; outline: none; }
+.search-panel input:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,100,230,.12); }
+h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.35; font-weight: 650; letter-spacing: -0.02em; }
+.meta { margin: 0; color: var(--muted); font-size: 14px; }
+.category-tabs { display: flex; gap: 8px; margin: 16px 0; }
+.category-tab { min-height: 38px; padding: 7px 16px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.category-tab.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+.table-wrap { overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th, td { padding: 13px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+th { background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+td { font-size: 14px; }
+th:nth-child(1) { width: 16%; }
+th:nth-child(2) { width: 15%; }
+th:nth-child(3) { width: 10%; }
+th:nth-child(4) { width: 12%; }
+th:nth-child(5) { width: 20%; }
+th:nth-child(6) { width: 12%; }
+th:nth-child(7) { width: 15%; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr { transition: background-color 160ms ease-out; }
+tbody tr:hover { background: #f5f8fc; }
+a { color: var(--blue); text-decoration: none; border-bottom: 1px solid currentColor; cursor: pointer; }
+a:hover { color: #004fae; }
+a:active { opacity: 0.7; }
+a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+.desktop-open-link { display: inline; }
+.copy-link { display: none; appearance: none; border: 0; border-bottom: 1px solid currentColor; background: transparent; color: var(--blue); padding: 0; font: inherit; cursor: pointer; }
+@media (max-width: 760px) {
+  .desktop-open-link { display: none; }
+  .copy-link { display: inline-block; }
+}
+.copy-link:hover { color: #004fae; }
+.copy-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 8px; background: rgba(23,32,51,.94); color: #fff; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 20; }
+.copy-toast.show { opacity: 1; }
+.status { white-space: nowrap; }
+.status.confirmed { color: #23663d; }
+.status.unknown { color: #815b12; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; padding: 14px 12px; }
+.pager button { min-width: 36px; min-height: 36px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); cursor: pointer; }
+.pager button:hover { border-color: var(--blue); color: var(--blue); }
+.pager button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+.pager button:disabled { opacity: .45; cursor: default; }
+.pager-info { margin-left: 8px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.sort-amount, .balance-sort-cell { appearance: none; border: 0; background: transparent; color: var(--blue); font: inherit; padding: 0; cursor: pointer; white-space: nowrap; }
+.balance-sort-cell { display: none; margin-left: 6px; }
+.sort-amount span { display: inline-block; margin-left: 3px; color: var(--blue); font-size: 14px; }
+.empty td { padding: 48px 16px; text-align: center; color: var(--muted); }
+@media (max-width: 760px) {
+  main { width: 100%; padding: 20px 0 32px; }
+  header { padding: 0 142px 16px 16px; }
+  h1 { font-size: 24px; }
+  .meta { font-size: 13px; }
+  .table-wrap { border-left: 0; border-right: 0; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 780px; }
+  thead { display: table-header-group; }
+  tbody { display: table-row-group; }
+  tbody tr { display: table-row; padding: 0; }
+  td, tbody tr:last-child td {
+    display: table-cell;
+    min-height: 44px;
+    padding: 9px 7px;
+    font-size: 13px;
+  }
+  td::before { content: none; }
+  td a { display: inline-flex; align-items: center; min-height: 44px; }
+  .empty td { display: table-cell; min-height: 120px; padding: 48px 16px; }
+  .empty td::before { content: none; }
+  .balance-sort-cell { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>补单表格</h1>
+  <button type="button" class="self-order-trigger" id="selfOrderPhonesBtn">补单手机号</button>
+  <button type="button" class="search-toggle" id="reminderSearchToggle" aria-label="打开搜索" aria-expanded="false" aria-controls="reminderSearchPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg></button>
+  <div class="search-panel" id="reminderSearchPanel"><input type="search" id="reminderSearchInput" placeholder="搜索店铺或闲鱼账号 ID" aria-label="搜索店铺或闲鱼账号 ID" autocomplete="off"></div>
+  <p class="meta" id="snapshotMeta">数据快照：2026-12-25 15:12:59｜共44家｜当前总余额：¥6665.15｜已剔除下架或售罄商品</p>
+</header>
+<nav class="category-tabs" id="categoryTabs" aria-label="剩余时间分类">
+  <button type="button" class="category-tab active" data-category="urgent">3天内</button>
+  <button type="button" class="category-tab" data-category="long">6天以上</button>
+</nav>
+<div class="self-order-modal" id="selfOrderModal" role="dialog" aria-modal="true" aria-labelledby="selfOrderTitle">
+  <section class="self-order-dialog">
+    <div class="self-order-head"><h2 id="selfOrderTitle">补单手机号</h2><button type="button" class="self-order-close" id="selfOrderCloseBtn" aria-label="关闭">×</button></div>
+    <p class="self-order-help">每行一个手机号。完整匹配的订单会正常发货、留言和生成凭证，不请求上游充值。</p>
+    <textarea id="selfOrderPhonesInput" placeholder="每行输入一个11位手机号" aria-label="补单手机号列表"></textarea>
+    <div class="self-order-login" id="selfOrderLogin" hidden>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="selfOrderDeviceMobile" type="tel" inputmode="numeric" maxlength="11" placeholder="验证手机号" aria-label="验证手机号" style="flex:1;min-width:140px;padding:8px;border:1px solid #dce5f2;border-radius:7px">
+        <button type="button" id="selfOrderSendSmsBtn" style="padding:8px 12px;border:1px solid #8eb4ef;background:#fff;color:#1769e0;border-radius:7px">发送验证码</button>
+        <input id="selfOrderSmsCode" type="text" inputmode="numeric" maxlength="6" placeholder="短信验证码" aria-label="短信验证码" style="flex:1;min-width:120px;padding:8px;border:1px solid #dce5f2;border-radius:7px">
+        <button type="button" id="selfOrderVerifyBtn" style="padding:8px 12px;border:0;background:#1769e0;color:#fff;border-radius:7px">验证并登录</button>
+      </div>
+    </div>
+    <p class="self-order-status" id="selfOrderStatus" role="status"></p>
+    <button type="button" class="self-order-save" id="selfOrderSaveBtn" disabled>保存</button>
+  </section>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>店铺</th><th>闲鱼账号 ID</th><th>剩余倒计时 <button type="button" class="sort-amount amount-sort-trigger" data-sort="countdown" aria-label="按剩余倒计时从少到多排序"><span class="amount-sort-icon">↑</span></button></th><th>商品链接</th><th>登录状态 <button type="button" class="sort-amount amount-sort-trigger" data-sort="login" aria-label="按登录状态排序"><span class="amount-sort-icon">↕</span></button></th><th>剩余余额 <button type="button" class="sort-amount amount-sort-trigger" data-sort="amount" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></th></tr></thead>
+<tbody id="reminderBody"><tr data-category="urgent"><td data-label="店铺">会员多多</td><td data-label="闲鱼账号 ID">2694310773</td><td data-label="剩余倒计时">可申请提现</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1110609129361" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1110609129361">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥100.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">牛肉板筋</td><td data-label="闲鱼账号 ID">2214681597599</td><td data-label="剩余倒计时">可申请提现</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109224444952" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109224444952">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥200.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">在下捞仔</td><td data-label="闲鱼账号 ID">2216195141822</td><td data-label="剩余倒计时">可申请提现</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1106736555035" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1106736555035">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥100.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">开飞机撞火箭</td><td data-label="闲鱼账号 ID">3045054016</td><td data-label="剩余倒计时">可申请提现</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1107678721594" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1107678721594">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥50.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">tb254772828</td><td data-label="闲鱼账号 ID">2211499367533</td><td data-label="剩余倒计时">可申请提现</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109122600818" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109122600818">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥100.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">滑稽m(__)m</td><td data-label="闲鱼账号 ID">1588807121</td><td data-label="剩余倒计时">21小时46分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108318946569" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108318946569">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥200.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">硕爽2946:D</td><td data-label="闲鱼账号 ID">1969305758</td><td data-label="剩余倒计时">22小时55分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1110902820973" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1110902820973">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥96.58<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">黄宝宝啊黄宝宝</td><td data-label="闲鱼账号 ID">479170612</td><td data-label="剩余倒计时">23小时5分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108371899595" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108371899595">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥296.58<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">花花花卡劵</td><td data-label="闲鱼账号 ID">2201224094475</td><td data-label="剩余倒计时">23小时9分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108334982628" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108334982628">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥250.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">丽尚往来</td><td data-label="闲鱼账号 ID">2221304665374</td><td data-label="剩余倒计时">1天2小时40分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109023425299" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109023425299">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥91.66<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">肖恩189</td><td data-label="闲鱼账号 ID">2212119889514</td><td data-label="剩余倒计时">1天4小时12分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1106326919126" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1106326919126">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥178.24<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">阿里波波罗优惠</td><td data-label="闲鱼账号 ID">3153118671</td><td data-label="剩余倒计时">1天5小时50分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108821834343" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108821834343">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥160.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">凯旋门直率的蚕豆</td><td data-label="闲鱼账号 ID">2218683215054</td><td data-label="剩余倒计时">1天6小时31分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1104166467085" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1104166467085">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥117.57<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">全能慧卷</td><td data-label="闲鱼账号 ID">2220172148226</td><td data-label="剩余倒计时">1天7小时36分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109174722286" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109174722286">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥50.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">杂货小卖部</td><td data-label="闲鱼账号 ID">2222603116690</td><td data-label="剩余倒计时">2天1小时40分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1111740536016" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1111740536016">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥100.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">未蒙救赎</td><td data-label="闲鱼账号 ID">3407067612</td><td data-label="剩余倒计时">2天1小时56分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108854082297" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108854082297">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥92.26<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">华中坚强的丸子</td><td data-label="闲鱼账号 ID">2212339900484</td><td data-label="剩余倒计时">2天20小时24分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109249353231" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109249353231">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥183.40<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="urgent"><td data-label="店铺">小鱼卡券</td><td data-label="闲鱼账号 ID">672104244</td><td data-label="剩余倒计时">2天23小时43分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108799190201" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108799190201">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥190.22<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">二小店</td><td data-label="闲鱼账号 ID">344358739</td><td data-label="剩余倒计时">6天26分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108323217931" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108323217931">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥86.60<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">风起愛消散</td><td data-label="闲鱼账号 ID">2218406402053</td><td data-label="剩余倒计时">6天3小时30分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108783115341" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108783115341">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥100.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">无聊的疯</td><td data-label="闲鱼账号 ID">2216739538212</td><td data-label="剩余倒计时">6天3小时45分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108876423304" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108876423304">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥100.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">1997229</td><td data-label="闲鱼账号 ID">2217919115931</td><td data-label="剩余倒计时">6天3小时59分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1111999348445" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1111999348445">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥50.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">喵咪的会员小铺</td><td data-label="闲鱼账号 ID">2223563970155</td><td data-label="剩余倒计时">6天6小时14分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108549735313" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108549735313">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥50.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">卖小女孩的硬币</td><td data-label="闲鱼账号 ID">2232701768</td><td data-label="剩余倒计时">6天6小时21分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108822355586" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108822355586">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥50.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">小耳会员</td><td data-label="闲鱼账号 ID">2216887674610</td><td data-label="剩余倒计时">6天7小时18分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109827382855" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109827382855">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥50.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">星星眨眼</td><td data-label="闲鱼账号 ID">2213979580333</td><td data-label="剩余倒计时">6天7小时39分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1110968821609" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1110968821609">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥550.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">爱鱼鱼的小猫</td><td data-label="闲鱼账号 ID">2581936266</td><td data-label="剩余倒计时">6天8小时56分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109682370628" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109682370628">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥97.40<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">小鱼售卖店</td><td data-label="闲鱼账号 ID">2208868248433</td><td data-label="剩余倒计时">6天9小时25分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109498718753" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109498718753">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥242.26<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">flamie的奇妙空间</td><td data-label="闲鱼账号 ID">3413976924</td><td data-label="剩余倒计时">6天19小时17分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108927475777" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108927475777">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥50.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">GPW的衣帽间</td><td data-label="闲鱼账号 ID">3559662101</td><td data-label="剩余倒计时">6天20小时6分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1112207960187" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1112207960187">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥100.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">木星打坐的山楂</td><td data-label="闲鱼账号 ID">3375272905</td><td data-label="剩余倒计时">6天20小时13分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1112181324711" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1112181324711">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥300.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">八方来财卡券</td><td data-label="闲鱼账号 ID">2954903436</td><td data-label="剩余倒计时">6天20小时17分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1107421310268" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1107421310268">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥263.29<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">觞巴辣</td><td data-label="闲鱼账号 ID">2206862949003</td><td data-label="剩余倒计时">6天21小时1分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109835174890" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109835174890">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥572.07<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">沐宸通讯</td><td data-label="闲鱼账号 ID">2223473576021</td><td data-label="剩余倒计时">6天21小时42分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109544350234" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109544350234">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥189.69<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">OwOPodenco</td><td data-label="闲鱼账号 ID">4116500844</td><td data-label="剩余倒计时">6天21小时48分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109969698122" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109969698122">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥200.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">樱庭玲儿</td><td data-label="闲鱼账号 ID">2209044537223</td><td data-label="剩余倒计时">6天22小时</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108976307880" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108976307880">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥100.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">通讯推荐</td><td data-label="闲鱼账号 ID">2665767981</td><td data-label="剩余倒计时">6天22小时15分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109947798749" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109947798749">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥88.36<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">酒德麻衣</td><td data-label="闲鱼账号 ID">2200693427468</td><td data-label="剩余倒计时">6天22小时15分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108994511882" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108994511882">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥50.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">石堡城率真的生姜</td><td data-label="闲鱼账号 ID">2219761249318</td><td data-label="剩余倒计时">6天22小时36分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109934782841" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109934782841">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥150.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">会员卡卷34H自动发货</td><td data-label="闲鱼账号 ID">48139956</td><td data-label="剩余倒计时">6天22小时43分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108660719462" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108660719462">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥200.00<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">卡券中心</td><td data-label="闲鱼账号 ID">1739505543</td><td data-label="剩余倒计时">6天23小时48分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1110645681623" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1110645681623">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥190.94<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">胆小的金枪鱼</td><td data-label="闲鱼账号 ID">873025764</td><td data-label="剩余倒计时">6天23小时56分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1108816891856" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1108816891856">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥93.42<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">幻寒101</td><td data-label="闲鱼账号 ID">3975436687</td><td data-label="剩余倒计时">6天23小时57分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1106884823538" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1106884823538">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥92.26<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr><tr data-category="long"><td data-label="店铺">风灵月影小师妹</td><td data-label="闲鱼账号 ID">3235354558</td><td data-label="剩余倒计时">6天23小时58分钟</td><td data-label="商品链接"><a class="desktop-open-link" href="https://www.goofish.com/item?id=1109373984768" target="_blank" rel="noopener noreferrer">打开链接</a><button type="button" class="copy-link" data-link="https://h5.m.goofish.com/item?id=1109373984768">复制链接</button></td><td data-label="登录状态"><span class="status confirmed">没过期</span></td><td data-label="剩余余额">¥92.35<button type="button" class="balance-sort-cell amount-sort-trigger" aria-label="按剩余余额从小到大排序"><span class="amount-sort-icon">↕</span></button></td></tr></tbody>
+</table>
+</div>
+<nav class="pager" id="reminderPager" aria-label="补单表格分页"></nav>
+</main>
+<script>
+(function() {
+  var refreshing = false;
+  var reminderPage = 1;
+  var reminderPageSize = 20;
+  var reminderSort = 'countdown-asc';
+  var reminderCategory = 'urgent';
+  var reminderQuery = '';
+  function sortReminderRows() {
+    var tbody = document.getElementById('reminderBody');
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr:not(.empty)'));
+    function sortValue(row, key) {
+      var cells = row.querySelectorAll('td');
+      if (key === 'amount') {
+        var text = cells.length ? cells[cells.length - 1].textContent.replace(/[¥,\s]/g, '') : '';
+        var value = parseFloat(text);
+        return { missing: isNaN(value), value: isNaN(value) ? 0 : value };
+      }
+      if (key === 'countdown') {
+        var text = cells[2] ? cells[2].textContent.trim() : '';
+        if (text.indexOf('不足1分钟') >= 0) return { missing: false, value: 0 };
+        var days = text.match(/(\d+)天/), hours = text.match(/(\d+)小时/), minutes = text.match(/(\d+)分钟/);
+        if (!days && !hours && !minutes) return { missing: true, value: 0 };
+        return { missing: false, value: (days ? parseInt(days[1], 10) * 86400 : 0) + (hours ? parseInt(hours[1], 10) * 3600 : 0) + (minutes ? parseInt(minutes[1], 10) * 60 : 0) };
+      }
+      var status = cells[4] ? cells[4].textContent.trim() : '';
+      return { missing: !status, value: status === '没过期' ? 0 : (status === '过期' ? 1 : 2) };
+    }
+    var parts = reminderSort.split('-'), key = parts[0], ascending = parts[1] === 'asc';
+    rows.sort(function(a, b) {
+      var av = sortValue(a, key), bv = sortValue(b, key);
+      if (av.missing !== bv.missing) return av.missing ? 1 : -1;
+      if (av.value === bv.value) return 0;
+      return ascending ? av.value - bv.value : bv.value - av.value;
+    });
+    rows.forEach(function(row) { tbody.appendChild(row); });
+  }
+  function updateReminderSortIcons() {
+    var parts = reminderSort.split('-'), activeKey = parts[0], ascending = parts[1] === 'asc';
+    var labels = { countdown: '剩余倒计时', login: '登录状态', amount: '剩余余额' };
+    document.querySelectorAll('.amount-sort-trigger').forEach(function(trigger) {
+      var key = trigger.getAttribute('data-sort') || 'amount';
+      var icon = trigger.querySelector('.amount-sort-icon');
+      if (icon) icon.textContent = key === activeKey ? (ascending ? '↑' : '↓') : '↕';
+      trigger.setAttribute('aria-label', '按' + labels[key] + (key === activeKey && !ascending ? '从小到大' : '从大到小') + '排序');
+    });
+  }
+  function reminderPageButton(text, page, disabled, active) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    button.disabled = !!disabled;
+    if (active) { button.classList.add('active'); button.setAttribute('aria-current', 'page'); }
+    button.setAttribute('data-page', String(page));
+    button.addEventListener('click', function() {
+      reminderPage = page;
+      renderReminderPagination();
+    });
+    return button;
+  }
+  function renderReminderPagination() {
+    sortReminderRows();
+    updateReminderSortIcons();
+    var allRows = Array.prototype.slice.call(document.querySelectorAll('#reminderBody tr:not(.empty)'));
+    var rows = allRows.filter(function(row) {
+      var category = row.getAttribute('data-category') || 'urgent';
+      return category === reminderCategory && row.textContent.toLowerCase().indexOf(reminderQuery) >= 0;
+    });
+    document.querySelectorAll('#categoryTabs .category-tab').forEach(function(button) {
+      button.classList.toggle('active', button.getAttribute('data-category') === reminderCategory);
+    });
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+    var totalPages = Math.max(1, Math.ceil(rows.length / reminderPageSize));
+    if (reminderPage > totalPages) reminderPage = totalPages;
+    if (reminderPage < 1) reminderPage = 1;
+    var start = (reminderPage - 1) * reminderPageSize;
+    rows.forEach(function(row, index) {
+      row.style.display = (index >= start && index < start + reminderPageSize) ? '' : 'none';
+    });
+    document.querySelectorAll('.balance-sort-cell').forEach(function(button) { button.style.display = 'none'; });
+    var pager = document.getElementById('reminderPager');
+    pager.innerHTML = '';
+    if (!rows.length || totalPages <= 1) { pager.style.display = 'none'; return; }
+    pager.style.display = 'flex';
+    pager.appendChild(reminderPageButton('首页', 1, reminderPage === 1, false));
+    pager.appendChild(reminderPageButton('上一页', Math.max(1, reminderPage - 1), reminderPage === 1, false));
+    var first = Math.max(1, reminderPage - 2);
+    var last = Math.min(totalPages, first + 4);
+    first = Math.max(1, last - 4);
+    for (var page = first; page <= last; page++) {
+      pager.appendChild(reminderPageButton(String(page), page, false, page === reminderPage));
+    }
+    pager.appendChild(reminderPageButton('下一页', Math.min(totalPages, reminderPage + 1), reminderPage === totalPages, false));
+    pager.appendChild(reminderPageButton('末页', totalPages, reminderPage === totalPages, false));
+    var info = document.createElement('span');
+    info.className = 'pager-info';
+    info.textContent = '第 ' + reminderPage + ' / ' + totalPages + ' 页，共 ' + rows.length + ' 家';
+    pager.appendChild(info);
+  }
+  document.querySelectorAll('#categoryTabs .category-tab').forEach(function(button) {
+    button.addEventListener('click', function() {
+      reminderCategory = button.getAttribute('data-category') || 'urgent';
+      reminderPage = 1;
+      renderReminderPagination();
+    });
+  });
+  var searchToggle = document.getElementById('reminderSearchToggle');
+  var searchPanel = document.getElementById('reminderSearchPanel');
+  var searchInput = document.getElementById('reminderSearchInput');
+  searchToggle.addEventListener('click', function() {
+    var opening = !searchPanel.classList.contains('open');
+    searchPanel.classList.toggle('open', opening);
+    searchToggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    searchToggle.setAttribute('aria-label', opening ? '关闭搜索' : '打开搜索');
+    if (opening) searchInput.focus();
+  });
+  searchInput.addEventListener('input', function() {
+    reminderQuery = searchInput.value.trim().toLowerCase();
+    reminderPage = 1;
+    renderReminderPagination();
+  });
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && searchPanel.classList.contains('open')) {
+      searchPanel.classList.remove('open');
+      searchToggle.setAttribute('aria-expanded', 'false');
+      searchToggle.setAttribute('aria-label', '打开搜索');
+      searchToggle.focus();
+    }
+  });
+  renderReminderPagination();
+  document.addEventListener('click', function(event) {
+    var button = event.target.closest ? event.target.closest('.amount-sort-trigger') : null;
+    if (!button) return;
+    event.preventDefault();
+    var sortKey = button.getAttribute('data-sort') || 'amount';
+    reminderSort = reminderSort === sortKey + '-asc' ? sortKey + '-desc' : sortKey + '-asc';
+    reminderPage = 1;
+    renderReminderPagination();
+  });
+  function refreshReminderRows() {
+    if (refreshing) return;
+    refreshing = true;
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/items/api/withdrawal-reminder-rows?t=' + new Date().getTime(), true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== 4) return;
+      refreshing = false;
+      if (xhr.status !== 200) return;
+      try {
+        var data = JSON.parse(xhr.responseText);
+        if (!data.success) return;
+        document.getElementById('reminderBody').innerHTML = data.body_html;
+        document.getElementById('snapshotMeta').textContent = data.meta;
+        renderReminderPagination();
+      } catch (e) {}
+    };
+    xhr.send(null);
+  }
+  refreshReminderRows();
+  setInterval(refreshReminderRows, 60000);
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) refreshReminderRows();
+  });
+})();
+</script>
+<div class="copy-toast" id="copyToast" role="status" aria-live="polite"></div>
+<script>
+(function() {
+  var toastTimer = null;
+  function showCopyToast(text) {
+    var toast = document.getElementById('copyToast');
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+  }
+  function legacyCopy(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', 'readonly');
+    area.style.position = 'fixed';
+    area.style.left = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(area);
+    return ok;
+  }
+  document.addEventListener('click', function(event) {
+    var button = event.target.closest ? event.target.closest('.copy-link') : null;
+    if (!button) return;
+    event.preventDefault();
+    var text = button.getAttribute('data-link') || '';
+    function done(ok) {
+      if (ok) {
+        button.textContent = '已复制';
+        showCopyToast('复制成功');
+        setTimeout(function() { button.textContent = '复制链接'; }, 1800);
+      } else {
+        showCopyToast('复制失败，请稍后重试');
+      }
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function() { done(true); }, function() { done(legacyCopy(text)); });
+    } else {
+      done(legacyCopy(text));
+    }
+  });
+})();
+</script>
+<script>
+(function() {
+  var modal = document.getElementById('selfOrderModal');
+  var input = document.getElementById('selfOrderPhonesInput');
+  var status = document.getElementById('selfOrderStatus');
+  var saveBtn = document.getElementById('selfOrderSaveBtn');
+  var loginArea = document.getElementById('selfOrderLogin');
+  var deviceMobile = document.getElementById('selfOrderDeviceMobile');
+  var smsCode = document.getElementById('selfOrderSmsCode');
+  var basePhones = [];
+  function showStatus(text) { status.textContent = text || ''; }
+  function request(method, url, payload, callback) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.setRequestHeader('Accept', 'application/json');
+    if (payload) xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== 4) return;
+      var data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      callback(xhr.status, data);
+    };
+    xhr.send(payload ? JSON.stringify(payload) : null);
+  }
+  function loadPhones() {
+    saveBtn.disabled = true;
+    showStatus('正在读取…');
+    request('GET', '/items/api/admin/self-order-phones', null, function(code, data) {
+      if (code === 200 && data.success && data.verified) {
+        loginArea.hidden = true;
+        basePhones = (data.phones || []).slice();
+        input.value = (data.phones || []).join('\n');
+        saveBtn.disabled = false;
+        showStatus('完整号码匹配才会生效，最多50个。');
+      } else if (code === 401 || (code === 200 && data.requires_auth)) {
+        loginArea.hidden = false;
+        showStatus('首次使用请完成手机号验证。');
+      } else {
+        showStatus(data.message || '读取失败，请稍后重试');
+      }
+    });
+  }
+  document.getElementById('selfOrderPhonesBtn').addEventListener('click', function() {
+    modal.classList.add('open');
+    loadPhones();
+  });
+  function closeModal() { modal.classList.remove('open'); }
+  document.getElementById('selfOrderCloseBtn').addEventListener('click', closeModal);
+  modal.addEventListener('click', function(event) { if (event.target === modal) closeModal(); });
+  document.addEventListener('keydown', function(event) { if (event.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  saveBtn.addEventListener('click', function() {
+    saveBtn.disabled = true;
+    showStatus('正在保存…');
+    request('POST', '/items/api/admin/self-order-phones', {phones: input.value.split(/\s+/), base_phones: basePhones}, function(code, data) {
+      saveBtn.disabled = false;
+      if (code === 200 && data.success) {
+        basePhones = (data.phones || []).slice();
+        input.value = (data.phones || []).join('\n');
+        showStatus('已保存 ' + data.count + ' 个手机号。');
+      } else {
+        showStatus(data.message || '保存失败，请检查手机号');
+      }
+    });
+  });
+  document.getElementById('selfOrderSendSmsBtn').addEventListener('click', function() {
+    if (!/^1\d{10}$/.test(deviceMobile.value.trim())) { showStatus('请输入正确的11位手机号'); return; }
+    showStatus('正在发送验证码…');
+    request('POST', '/items/api/admin/self-order-phones/sms', {mobile: deviceMobile.value.trim()}, function(code, data) {
+      showStatus(data.message || (code === 200 ? '验证码已发送' : '发送失败，请稍后重试'));
+    });
+  });
+  document.getElementById('selfOrderVerifyBtn').addEventListener('click', function() {
+    if (!/^1\d{10}$/.test(deviceMobile.value.trim())) { showStatus('请输入正确的11位手机号'); return; }
+    if (!/^\d{4,6}$/.test(smsCode.value.trim())) { showStatus('请输入4～6位验证码'); return; }
+    showStatus('正在验证…');
+    request('POST', '/items/api/admin/self-order-phones/verify', {mobile: deviceMobile.value.trim(), code: smsCode.value.trim()}, function(code, data) {
+      if (code === 200 && data.success && data.verified) {
+        showStatus('验证成功，正在读取补单记录…');
+        loadPhones();
+      } else {
+        showStatus(data.message || '验证失败，请核对验证码');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
